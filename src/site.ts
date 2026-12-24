@@ -29,7 +29,7 @@ export interface SiteOptions {
   otherDemos?: { url: string; name: string; vertical: string }[] | undefined;
   /** Shown in the footer and the "get one" section. */
   builder?: string | undefined;
-  /** Where "message me" goes (an Upwork profile, so contact stays on the platform). */
+  /** Where "message me" goes on a job-post sample (an Upwork profile, so contact stays on the platform). The demo pages show no contact link. */
   builderUrl?: string | undefined;
   /** Fixed clock for tests. */
   nowMs?: number | undefined;
@@ -53,7 +53,7 @@ function faviconHref(color: string): string {
 }
 
 /** The 1200x630 card shown when the page link is shared (rendered to og.png by `npm run og`). */
-export function buildOgCard(b: Business, builder = "Kabiir Labs"): string {
+export function buildOgCard(b: Business, builder = b.prospect?.builder ?? "Kabiir Mathur"): string {
   const color = /^#[0-9a-fA-F]{6}$/.test(b.brand.color) ? b.brand.color : "#0f766e";
   const agent = b.agent.name;
   const long = b.agent.visitWord.length > 5;
@@ -136,7 +136,7 @@ export function buildSite(b: Business, o: SiteOptions): string {
   const vw = b.agent.visitWord;
   const cw = b.agent.customerWord;
   const agent = b.agent.name;
-  const builder = o.builder ?? "Kabiir Labs";
+  const builder = o.builder ?? b.prospect?.builder ?? "Kabiir Mathur";
   const s = sample(b, nowMs);
   const tz = b.timezone;
   const deps = { b, publicBaseUrl: "https://example.invalid", linkSecret: "sample", depositsEnabled: o.depositsOn, transfersLive: false } as unknown as Deps;
@@ -343,7 +343,7 @@ footer{padding:36px 0 48px;color:var(--muted);font-size:14px;border-top:1px soli
 </style>
 </head>
 <body>
-<div class="strip"><div class="wrap"><span>${pr ? `Sample built for your job post by <b>${e(builder)}</b><span class="sep"> &middot; </span><span class="line">${anon ? "Not connected to your real line" : `Not affiliated with ${e(b.name)}`}</span>` : `Live demo by <b>${e(builder)}</b><span class="sep"> &middot; </span><span class="line">${e(o.builderLine ?? "AI receptionists for clinics and home services")}</span>`}</span>${o.builderUrl ? `<a href="${e(o.builderUrl)}" target="_blank" rel="noopener">Work with me &rarr;</a>` : ""}</div></div>
+<div class="strip"><div class="wrap"><span>${pr ? `Sample built for your job post by <b>${e(builder)}</b><span class="sep"> &middot; </span><span class="line">${anon ? "Not connected to your real line" : `Not affiliated with ${e(b.name)}`}</span>` : `Live demo by <b>${e(builder)}</b><span class="sep"> &middot; </span><span class="line">${e(o.builderLine ?? "AI receptionists for clinics and home services")}</span>`}</span>${pr && o.builderUrl ? `<a href="${e(o.builderUrl)}" target="_blank" rel="noopener">Work with me &rarr;</a>` : ""}</div></div>
 <div class="wrap">
 <nav><div class="logo"><i></i>${e(displayName(b))}</div><span class="badge">${pr ? "Sample demo" : `Fictional ${e(b.vertical)}`}</span></nav>
 
@@ -411,7 +411,7 @@ ${summary.appointments.map((a) => `<dt>Booked</dt><dd>${e(`${a.service}, ${a.spo
 
 <section id="get">
 <div class="wrap">
-<h2>${pr ? "Make it yours" : "Want this for your business?"}</h2>
+<h2>${pr ? "Make it yours" : "How it's set up"}</h2>
 <p class="sub">${pr ? `This sample was set up from the details in your job post. With your real hours, prices, team and calendar, ${e(agent)} answers your callers the same way.` : `${e(b.name)} is made up, but the receptionist is real and is set up from a business's own information. ${others.length ? "Here's the same one set up for other kinds of business:" : ""}`}</p>
 ${others.length ? `<div class="pills" style="margin:-20px 0 32px">${others.map((d) => `<a href="${e(d.url)}">${e(cap(d.vertical))}: ${e(d.name)}</a>`).join("")}</div>` : ""}
 <div class="get">
@@ -428,10 +428,11 @@ ${others.length ? `<div class="pills" style="margin:-20px 0 32px">${others.map((
 </ul>
 </div>
 <div class="cta">
-<h3>Let's talk about your front desk</h3>
-<p>Send me your business name, roughly how many calls you get a week, and what usually goes wrong. I'll tell you what I'd set up and what it would cost to run.</p>
+${pr ? `<h3>Let's talk about your front desk</h3>
+<p>Send me your business name, roughly how many calls you get a week, and what usually goes wrong. I'll tell you what I'd set up and what it would cost to run.</p>` : `<h3>20 requests, one slot, one booking</h3>
+<p>In a test, 20 booking requests hit the same slot at the same moment. One was booked. The other 19 were refused and each offered 3 other times. All 20 took 260 ms.</p>`}
 <p class="small">Running cost is mainly the voice platform: about $0.13 a minute on this demo, paid to the platform directly.</p>
-${o.builderUrl ? `<p style="margin-top:18px"><a class="btn light" href="${e(o.builderUrl)}" target="_blank" rel="noopener">Message me on Upwork</a></p>` : `<p class="small">Message me on Upwork.</p>`}
+${!pr ? "" : o.builderUrl ? `<p style="margin-top:18px"><a class="btn light" href="${e(o.builderUrl)}" target="_blank" rel="noopener">Message me on Upwork</a></p>` : `<p class="small">Message me on Upwork.</p>`}
 </div>
 </div>
 </div>

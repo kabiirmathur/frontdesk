@@ -16,5 +16,5 @@ for (const slug of readdirSync("businesses")) {
   if (!existsSync(join(dir, "business.json"))) continue;
   mkdirSync(join(dir, "site"), { recursive: true });
   const out = join(dir, "site", "og.png");
-  console.log(`${slug}: ${renderOg(loadBusiness(dir), out, env("BUILDER_NAME") ?? "Kabiir Labs") ? out : "FAILED"}`);
+  console.log(`${slug}: ${renderOg(loadBusiness(dir), out, env("BUILDER_NAME") ?? "Kabiir Mathur") ? out : "FAILED"}`);
 }

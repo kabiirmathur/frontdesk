@@ -66,7 +66,7 @@ writeFileSync(
   buildSite(business, {
     phone: flag("phone"),
     platform: flag("platform") ?? "Vapi",
-    builder: env("BUILDER_NAME") ?? "Kabiir Labs",
+    builder: env("BUILDER_NAME") ?? "Kabiir Mathur",
     ...(env("BUILDER_URL") ? { builderUrl: env("BUILDER_URL") as string } : {}),
     ...liveOptions(),
     liveSince: flag("live-since"),

@@ -62,7 +62,8 @@ describe("re-skin", () => {
     expect(shared).toContain('summary_large_image');
     expect(shared).toContain('rel="icon" href="data:image/svg+xml');
     expect(shared).toContain('class="strip"');
-    expect(shared).toContain("Work with me");
+    expect(shared).toContain("Live demo by <b>Kabiir Mathur</b>");
+    expect(shared).not.toMatch(/upwork|Work with me|Message me/i);
     expect(buildSite(b, { depositsOn: false, crmOn: false })).not.toContain("og:image");
     expect(buildOgCard(b)).toContain("Every job booked.");
     const other = buildSite(b, { depositsOn: false, crmOn: false, liveDemo: { url: "/", name: "Brightside Family Dental" }, nowMs: Date.UTC(2026, 10, 8, 12) });

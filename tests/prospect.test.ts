@@ -34,6 +34,7 @@ describe("prospect samples", () => {
     const html = buildSite(b, { depositsOn: false, crmOn: false, otherDemos: [{ url: "/", name: "Brightside Family Dental", vertical: "dental clinic" }], nowMs: Date.UTC(2026, 10, 8, 12) });
     expect(html).toContain('<meta name="robots" content="noindex,nofollow,noarchive">');
     expect(html).toContain("Sample built for your job post by <b>Kabiir Labs</b>");
+    expect(html).toContain("Message me on Upwork");
     expect(html).toContain("Not affiliated with Smith Plumbing");
     expect(html).toContain("Removed after November 22, 2026");
     expect(html).toContain("<b>Placeholders:</b> prices, team names.");
