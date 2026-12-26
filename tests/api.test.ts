@@ -99,7 +99,7 @@ describe("POST /api/v1/appointments", () => {
     expect(out).toMatchObject({ email_queued: true, calendar: "synced" });
     expect(String(out["pay_url"])).toMatch(/^https:\/\/desk\.test\/pay\//);
     expect(out["appointment"]).toEqual({
-      code: expect.stringMatching(/^[A-Z0-9]{4}$/), start: "2026-11-10T09:00:00-05:00", end: "2026-11-10T10:00:00-05:00",
+      code: expect.stringMatching(/^[A-Z0-9]{6}$/), start: "2026-11-10T09:00:00-05:00", end: "2026-11-10T10:00:00-05:00",
       service_id: "new_patient_visit", service: r.b.services.find((s) => s.id === "new_patient_visit")!.name, staff_id: "lena-chen", staff_name: "Dr. Lena Chen",
       customer_name: "Sam Patel", status: "booked", deposit_status: "due", deposit_usd: 50,
     });

@@ -85,7 +85,7 @@ export function buildSummary(b: Business, call: Record<string, unknown>, log: To
     disconnection_reason: str(call["disconnection_reason"]),
     urgency,
     outcome,
-    platform_summary: str(analysis["call_summary"]),
+    platform_summary: str(analysis["call_summary"])?.replace(/\s+/g, " ") ?? null,
     sentiment: str(analysis["user_sentiment"]),
     customer: { name: latest?.customerName ?? null, phone: latest?.phone ?? str(call["from_number"]), email: latest?.email ?? null },
     appointments: appts.map((a) => ({

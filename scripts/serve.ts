@@ -103,6 +103,8 @@ const app = createApp({
   // Reply-To on caller emails. Unset by default: the team inbox is private and must not reach callers.
   replyTo: env("REPLY_TO"),
   transfersLive: env("TRANSFERS_LIVE") === "true",
+  // Caller ID can be faked. CALLER_ID_LOOKUP=false makes every move or cancel need the code.
+  callerIdLookup: env("CALLER_ID_LOOKUP") !== "false",
   maxCallsPerDay: Number(env("MAX_CALLS_PER_DAY") ?? "40"),
   api: appApi("/"),
   log: (l) => console.log(`${new Date().toISOString()} ${l}`),
@@ -136,6 +138,7 @@ for (const slug of existsSync("prospects") ? readdirSync("prospects") : []) {
         teamEmail: env("TEAM_EMAIL"),
         replyTo: env("REPLY_TO"),
         transfersLive: false,
+        callerIdLookup: env("CALLER_ID_LOOKUP") !== "false",
         maxCallsPerDay: Number(env("MAX_CALLS_PER_DAY") ?? "40"),
         api: appApi(`/demos/${slug}/`),
         log: (l) => console.log(`${new Date().toISOString()} [${slug}] ${l}`),

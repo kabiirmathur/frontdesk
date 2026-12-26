@@ -42,6 +42,8 @@ export interface AppConfig {
   replyTo?: string | undefined;
   n8n?: { url: string; secret: string } | undefined;
   transfersLive?: boolean;
+  /** See Deps.callerIdLookup. */
+  callerIdLookup?: boolean | undefined;
   maxCallsPerDay?: number;
   clock?: () => number;
   log?: (line: string) => void;
@@ -115,8 +117,13 @@ export function createApp(c: AppConfig): App {
   const log = c.log ?? (() => {});
   const pending = new Set<Promise<unknown>>();
   const timers = new Set<NodeJS.Timeout>();
+  // Appointment ids repeat across desks (each has its own database), so a desk under /t/<slug> signs its pay links
+  // with its own secret. The main desk has no path, so links it already sent keep working.
+  const publicBaseUrl = c.publicBaseUrl.replace(/\/+$/, "");
+  const basePath = /^https?:\/\/[^/]+(\/.*)$/.exec(publicBaseUrl)?.[1];
+  const linkSecret = basePath ? `${c.linkSecret}:${basePath}` : c.linkSecret;
   const deps: Deps = {
-    b: c.b, db: c.db, calendar: c.calendar, email: c.email, publicBaseUrl: c.publicBaseUrl.replace(/\/+$/, ""), linkSecret: c.linkSecret,
+    b: c.b, db: c.db, calendar: c.calendar, email: c.email, publicBaseUrl, linkSecret, callerIdLookup: c.callerIdLookup,
     depositsEnabled: Boolean(c.stripe), transfersLive: c.transfersLive ?? false, replyTo: c.replyTo, log,
     ...(c.stripe ? { expireCheckout: (id: string) => (c.stripe as NonNullable<AppConfig["stripe"]>).client.expireCheckout(id) } : {}),
     background: (p) => {
@@ -277,6 +284,12 @@ export function createApp(c: AppConfig): App {
         c.db.completeEvent(key);
         return json(200, { status: "not_paid_yet" });
       }
+      const cents = obj["amount_total"];
+      if (typeof cents === "number" && (cents < Math.round(a.depositUsd * 100) || obj["currency"] !== "usd")) {
+        c.db.completeEvent(key);
+        c.db.logTool({ callId: a.callId, atMs: clock(), tool: "stripe", ok: false, outcome: "wrong_amount", note: `A payment for ${a.code} did not match the ${usd(a.depositUsd)} deposit: check it in Stripe.`, appointmentId: a.id });
+        return json(200, { status: "wrong_amount" });
+      }
       if (a.status === "cancelled" && a.depositStatus !== "paid") {
         a.depositStatus = "paid";
         a.depositPaidAtMs = clock();
@@ -336,7 +349,7 @@ export function createApp(c: AppConfig): App {
 
   async function pay(token: string): Promise<Res> {
     const b = c.b;
-    const id = readPayToken(token, c.linkSecret);
+    const id = readPayToken(token, linkSecret);
     const a = id ? c.db.getAppointment(id) : undefined;
     if (!a) return page(b, "Link not valid", "<p>This payment link is not valid. Please call us.</p>", 404);
     const when = escapeHtml(spokenDateTime(a.startUtc, b.timezone));

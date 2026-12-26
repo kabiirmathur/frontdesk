@@ -11,6 +11,7 @@
 //   POST /api/v1/appointments/cancel        { code, email }
 import { createHash, randomBytes } from "node:crypto";
 import { displayName, type Business } from "./business.ts";
+import { clientIp } from "./chat.ts";
 import type { Appointment } from "./db.ts";
 import type { Req, Res } from "./server.ts";
 import { renderTokens } from "./text.ts";
@@ -63,13 +64,9 @@ class Window {
   }
 }
 
-export function clientIp(headers: Req["headers"]): string {
-  const one = (k: string): string | undefined => (typeof headers[k] === "string" ? (headers[k] as string) : undefined);
-  return (one("cf-connecting-ip") ?? one("x-forwarded-for")?.split(",")[0] ?? "local").trim().slice(0, 64) || "local";
-}
-
 const HTTP_FOR: Record<string, number> = {
   not_found: 404,
+  booking_limit: 429,
   slot_taken: 409,
   already_cancelled: 409,
   in_the_past: 422, too_soon: 422, too_far: 422, closed_date: 422, closed_day: 422, outside_hours: 422,

@@ -1,6 +1,7 @@
 // SQLite store (node:sqlite, no dependency). One file on the droplet's volume; survives restarts. A partial unique
 // index makes a double booking of the same person at the same start impossible even if two calls race, and the
 // overlap check (a 60-minute visit against a 30-minute one) runs inside the same synchronous transaction.
+import { randomInt } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -15,7 +16,7 @@ export interface HistoryEntry {
 
 export interface Appointment {
   id: string;
-  /** Four characters the caller can read back ("K7QM"). */
+  /** Six characters the caller can read back ("K7QM4R"); codes made before this change have four. */
   code: string;
   callId: string;
   staffId: string;
@@ -127,10 +128,11 @@ export class Db {
     return `apt_${String(next).padStart(5, "0")}`;
   }
 
-  newCode(random: () => number = Math.random): string {
+  /** From the system's secure random source: Math.random can be predicted, and the code is the proof of ownership. */
+  newCode(random: () => number = () => randomInt(2 ** 32) / 2 ** 32): string {
     for (let attempt = 0; attempt < 50; attempt += 1) {
       let code = "";
-      for (let i = 0; i < 4; i += 1) code += CODE_ALPHABET[Math.floor(random() * CODE_ALPHABET.length)];
+      for (let i = 0; i < 6; i += 1) code += CODE_ALPHABET[Math.floor(random() * CODE_ALPHABET.length)];
       if (!this.sql.prepare("SELECT 1 FROM appointments WHERE code = ?").get(code)) return code;
     }
     throw new Error("could not find a free appointment code");

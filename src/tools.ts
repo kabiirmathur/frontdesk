@@ -36,6 +36,8 @@ export interface Deps {
   expireCheckout?: (sessionId: string) => Promise<void>;
   /** Background work (emails, calendar retries). Tests await it; the server lets it run. */
   background?: (p: Promise<unknown>) => void;
+  /** Find a booking by caller ID alone (default true). Caller ID can be faked; false always asks for the code. */
+  callerIdLookup?: boolean | undefined;
 }
 
 export interface ToolCall {
@@ -49,6 +51,18 @@ export interface ToolCall {
 export type ToolOutput = { ok: boolean; message: string; [key: string]: unknown };
 
 const MS_HOUR = 3_600_000;
+
+// Limits that hold whatever the model asks for.
+export const MAX_BOOKINGS_PER_CALL = 4;
+export const MAX_CHAT_BOOKINGS_PER_DAY = 40;
+export const MAX_WRONG_CODES_PER_CALL = 5;
+export const MAX_ADDRESSES_PER_CALL = 3;
+export const MAX_EMAILS_PER_ADDRESS_PER_DAY = 6;
+
+/** "evil.com" becomes "evil. com", so a mail app does not turn a caller's words into a link. "St. John" is unchanged. */
+const unlink = (s: string): string => s.replace(/\.(?=\p{L})/gu, ". ");
+/** Google Calendar renders HTML in descriptions. */
+const noTags = (s: string | undefined): string | undefined => s?.replace(/[<>]/g, "");
 
 const isFailure = (v: unknown): v is SpokenError => isRecord(v) && v["ok"] === false;
 
@@ -382,11 +396,20 @@ ${demo ? `<p style="font-size:12px;color:#6b7280;border-top:1px solid #e5e7eb;pa
   return { subject, text, html };
 }
 
-function emailCaller(d: Deps, a: Appointment, kind: EmailKind, call: ToolCall): void {
-  if (!a.email) return;
+/** Returns false when nothing was queued (no address, or a limit was reached). */
+function emailCaller(d: Deps, a: Appointment, kind: EmailKind, call: ToolCall): boolean {
+  if (!a.email) return false;
   const m = appointmentEmail(d, a, kind);
   // The address is part of the key: a corrected address gets its own email.
   const key = `${a.id}:${kind}:${kind === "rescheduled" ? a.startUtc : ""}:${a.email}`;
+  // The address is only what the caller said, so one call cannot mail many strangers and nobody can be flooded.
+  const newToCall = call.callId !== undefined && d.db.recordEvent(`mailcall:${call.callId}:${a.email}`, call.nowMs);
+  const overCall = newToCall && d.db.countEventsSince(`mailcall:${call.callId}:`, 0) > MAX_ADDRESSES_PER_CALL;
+  if (overCall || d.db.countEventsSince(`mailto:${a.email}:`, call.nowMs - 24 * MS_HOUR) >= MAX_EMAILS_PER_ADDRESS_PER_DAY) {
+    if (call.callId) d.db.logTool({ callId: call.callId, atMs: call.nowMs, tool: "email", ok: false, outcome: "email_limit", note: `${kind} email not sent: email limit reached.`, appointmentId: a.id });
+    return false;
+  }
+  d.db.recordEvent(`mailto:${a.email}:${key}`, call.nowMs);
   bg(
     d,
     sendOnce(d.db, d.email, { to: a.email, subject: m.subject, text: m.text, html: m.html, idempotencyKey: key, ...(d.replyTo ? { replyTo: d.replyTo } : {}) }, call.nowMs).then(
@@ -399,6 +422,7 @@ function emailCaller(d: Deps, a: Appointment, kind: EmailKind, call: ToolCall): 
       },
     ),
   );
+  return true;
 }
 
 export { emailCaller as sendAppointmentEmail };
@@ -544,7 +568,12 @@ async function bookAppointment(d: Deps, args: Record<string, unknown>, call: Too
   const staff = resolveStaff(d, stIn.value, service);
   if (isFailure(staff)) return staff;
   const startUtc = startIn.value as number;
-  const name = nameIn.value as string;
+  // A phone number or web address is not a name: this text goes into an email sent from the business's domain.
+  if (/(\d\D*){5}/.test(nameIn.value as string)) return fail("invalid_customer_name", "I could not use that name. Could you spell it for me?", { field: "customer_name" });
+  const name = unlink(nameIn.value as string);
+  if (addrIn.value !== undefined && /:\/\/|\bwww\./i.test(addrIn.value)) return fail("invalid_address", "I did not catch the address. Could you say it again?", { field: "address" });
+  // Only kept when the business visits its customers; otherwise it would replace the business's own address in the email.
+  const address = b.agent.collectAddress && addrIn.value !== undefined ? noTags(unlink(addrIn.value)) : undefined;
 
   // Idempotent: the same call asking again for the same booking (same time and service, same person even if the
   // name was re-spelled) gets the same appointment. Checked again after the calendar wait, because two identical
@@ -568,10 +597,10 @@ async function bookAppointment(d: Deps, args: Record<string, unknown>, call: Too
       d.db.saveAppointment(again);
       bg(d, syncCalendar(d, again));
     }
-    if (newEmail) emailCaller(d, again, "booked", call);
+    const queued = newEmail && emailCaller(d, again, "booked", call);
     const out: ToolOutput = {
       ok: true, already_booked: true, appointment: appointmentView(d, again),
-      message: `You are booked for ${spokenDateTime(again.startUtc, b.timezone)}. Your code is ${spellCode(again.code)}.${newEmail ? ` I am sending the details to ${email}.` : ""}`,
+      message: `You are booked for ${spokenDateTime(again.startUtc, b.timezone)}. Your code is ${spellCode(again.code)}.${queued ? ` I am sending the details to ${email}.` : ""}`,
     };
     log(d, call, "book_appointment", out, `Repeat request; same appointment ${again.code}${changed ? " (details updated)" : ""}.`, { appointmentId: again.id });
     return out;
@@ -589,10 +618,17 @@ async function bookAppointment(d: Deps, args: Record<string, unknown>, call: Too
     log(d, call, "book_appointment", out as ToolOutput, `Booking refused: ${out.error}.`);
     return out as ToolOutput;
   }
+  const day = call.nowMs - 24 * MS_HOUR;
+  const isChat = callId.startsWith("chat_");
+  if (d.db.appointmentsForCall(callId).filter((a) => a.callId === callId).length >= MAX_BOOKINGS_PER_CALL || (isChat && d.db.countEventsSince("chatbook:", day) >= MAX_CHAT_BOOKINGS_PER_DAY)) {
+    const out = fail("booking_limit", "I cannot take any more bookings here. Please call the front desk and the team will help.") as ToolOutput;
+    log(d, call, "book_appointment", out, "Booking refused: booking limit reached.");
+    return out;
+  }
   const deposit = d.depositsEnabled && service.depositUsd && service.depositUsd > 0 ? service.depositUsd : 0;
   const a: Appointment = {
     id: d.db.newAppointmentId(), code: d.db.newCode(), callId: call.callId, staffId: check.staff.id, serviceId: service.id,
-    startUtc, endUtc: check.endUtc, customerName: name, phone: phone as string, email, address: addrIn.value, notes: notesIn.value,
+    startUtc, endUtc: check.endUtc, customerName: name, phone: phone as string, email, address, notes: noTags(notesIn.value),
     status: "booked", createdAtMs: call.nowMs, updatedAtMs: call.nowMs, calendarStatus: "none",
     depositUsd: deposit, depositStatus: deposit > 0 ? "due" : "none", history: [{ atMs: call.nowMs, callId: call.callId, action: "booked" }],
   };
@@ -606,17 +642,18 @@ async function bookAppointment(d: Deps, args: Record<string, unknown>, call: Too
     }
     throw err;
   }
+  if (isChat) d.db.recordEvent(`chatbook:${a.id}`, call.nowMs);
   // The calendar write gets a short budget; if Google is slow it finishes in the background.
   const sync = syncCalendar(d, a);
   bg(d, sync);
   const synced = await within(sync, d.calendarBudgetMs?.write ?? CALENDAR_WRITE_BUDGET_MS, "pending" as const);
   const calendarOk = synced !== false;
-  emailCaller(d, a, "booked", call);
+  const emailQueued = emailCaller(d, a, "booked", call);
   const when = spokenDateTime(startUtc, b.timezone);
   const parts = [`You are booked for ${service.name.toLowerCase()} on ${when} with ${check.staff.short}.`, `Your confirmation code is ${spellCode(a.code)}.`];
-  if (email) parts.push(`I am sending the details to ${email}${deposit > 0 ? `, with a link to pay the ${usd(deposit)} deposit that holds your time` : ""}.`);
-  else if (deposit > 0) parts.push(`There is a ${usd(deposit)} deposit to hold the time; with an email address I can send you the payment link.`);
-  const out: ToolOutput = { ok: true, appointment: appointmentView(d, a), calendar: synced === true ? "synced" : synced === "pending" ? "pending" : "failed", email_queued: Boolean(email), message: parts.join(" ") };
+  if (emailQueued) parts.push(`I am sending the details to ${email}${deposit > 0 ? `, with a link to pay the ${usd(deposit)} deposit that holds your time` : ""}.`);
+  else if (deposit > 0 && !email) parts.push(`There is a ${usd(deposit)} deposit to hold the time; with an email address I can send you the payment link.`);
+  const out: ToolOutput = { ok: true, appointment: appointmentView(d, a), calendar: synced === true ? "synced" : synced === "pending" ? "pending" : "failed", email_queued: emailQueued, message: parts.join(" ") };
   log(d, call, "book_appointment", out, `Booked ${service.name} ${when} with ${check.staff.short} for ${name}, code ${a.code}${calendarOk ? "" : " (CALENDAR SYNC FAILED: add it by hand)"}.`, { appointmentId: a.id });
   return out;
 }
@@ -626,24 +663,29 @@ function findTarget(d: Deps, args: Record<string, unknown>, call: ToolCall, verb
   const b = d.b;
   const codeRaw = typeof args["code"] === "string" ? args["code"].toUpperCase().replace(/[^A-Z0-9]/g, "") : "";
   if (codeRaw) {
+    // The code is the only proof of ownership, so one call gets a few tries, not a search through all of them.
+    const wrong = `wrongcode:${call.callId}:`;
+    const tries = d.db.countEventsSince(wrong, 0);
+    if (tries >= MAX_WRONG_CODES_PER_CALL) return fail("too_many_codes", "I could not match those codes, so I cannot look up a booking here. Please check your confirmation email and call the front desk.", { field: "code" });
     const a = d.db.byCode(codeRaw);
+    if (!a) d.db.recordEvent(`${wrong}${tries}`, call.nowMs);
     if (!a) return fail("not_found", "I could not find an appointment with that code. Could you read it to me again, or give me the phone number it was booked under?", { field: "code" });
     return a;
   }
   const phoneIn = readPhone(args, "phone");
   if (isFailure(phoneIn)) return phoneIn;
-  const fromCaller = call.fromNumber ? readPhone({ p: call.fromNumber }, "p") : undefined;
+  const fromCaller = call.fromNumber && d.callerIdLookup !== false ? readPhone({ p: call.fromNumber }, "p") : undefined;
   const callerId = fromCaller && !isFailure(fromCaller) ? fromCaller.value : undefined;
   // Looking up by phone is only allowed for the number the caller is actually calling from. Anyone can say
   // someone else's number; only the owner has the code from the confirmation email.
   if (phoneIn.value !== undefined && phoneIn.value !== callerId) {
-    return fail("code_required", `For your privacy I need the four-character confirmation code from your email to ${verb} a booking made under a different number. Do you have it?`, {
+    return fail("code_required", `For your privacy I need the confirmation code from your email to ${verb} a booking made under a different number. Do you have it?`, {
       field: "code",
       hint: "phone lookup works only for the caller's own number; ask for the code",
     });
   }
   const phone = callerId;
-  if (!phone) return fail("missing_fields", `Which ${b.agent.visitWord} should I ${verb}? Please read me the four-character confirmation code from your email.`, { hint: "send code" });
+  if (!phone) return fail("missing_fields", `Which ${b.agent.visitWord} should I ${verb}? Please read me the confirmation code from your email.`, { hint: "send code" });
   const list = d.db.upcomingForPhone(phone, call.nowMs);
   if (list.length === 0) return fail("not_found", `I do not see an upcoming ${b.agent.visitWord} under ${formatPhone(phone)}. Was it booked under another number, or do you have the confirmation code?`, { field: "phone" });
   const curIn = readStart(args, "current_start", b.timezone, "the current appointment");

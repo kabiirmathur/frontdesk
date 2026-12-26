@@ -43,7 +43,7 @@ export const TOOL_DEFS: { name: string; description: string; parameters: Record<
     name: "reschedule_appointment",
     description: "Move an existing booking to a new time. Find it by confirmation code, or by the phone number it was booked under.",
     parameters: {
-      code: { type: "string", description: "Four-character confirmation code, if the caller has it." },
+      code: { type: "string", description: "Confirmation code, if the caller has it." },
       phone: { type: "string", description: "Number the booking is under; omit to use the caller's number." },
       current_start: { type: "string", description: "Only when the tool asked which booking: its start, YYYY-MM-DDTHH:MM." },
       new_start: { type: "string", description: "The new local start time, YYYY-MM-DDTHH:MM, checked with get_availability first." },

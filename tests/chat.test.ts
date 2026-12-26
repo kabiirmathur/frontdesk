@@ -78,7 +78,7 @@ describe("website chat", () => {
     const second = await c.send("8 AM please. Jordan Lake, 201-555-0177, jordan@example.com", { session });
     expect(second.status).toBe(200);
     const booked = second.body["booked"] as Record<string, unknown>;
-    expect(booked["code"]).toMatch(/^[A-Z0-9]{4}$/);
+    expect(booked["code"]).toMatch(/^[A-Z0-9]{6}$/);
     // The spoken "K-7-Q-M" reads as "K7QM" in text.
     expect(String(second.body["reply"])).toContain(`Your confirmation code is ${String(booked["code"])}.`);
 

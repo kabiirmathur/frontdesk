@@ -238,7 +238,7 @@ export function buildChatPrompt(d: Deps, nowMs: number): string {
 - There is no caller number. To book, always ask for a phone number for the booking. Do not read email addresses back letter by letter; confirm them once.
 - Give the confirmation code as written (for example K7QM), not letter by letter.
 - Only book or move to a time the visitor chose in their own words. If a tool says a time is not possible, show the alternatives it returns and ask which they want. Never pick a different time for them, and never call book_appointment or reschedule_appointment with a time they did not choose.
-- To move or cancel a booking, ask for the four-character confirmation code from the email. Looking up by phone number does not work in chat.
+- To move or cancel a booking, ask for the confirmation code from the email. Looking up by phone number does not work in chat.
 - To move a booking, call reschedule_appointment with the code and the time the visitor asked for: it knows the booking's service, checks the time and returns alternatives. Do not guess the service with get_availability first.
 - Before moving or cancelling, say which booking and what will change, and wait for a yes, unless the visitor's own message already names that booking and the change.
 - You cannot transfer a chat or end it. When request_transfer returns, pass on its message; if someone needs a person, they can call ${formatPhone(b.phones.frontDesk)}${b.fictional ? " (a fictional number in this demo)" : ""}.
@@ -282,6 +282,8 @@ export interface ChatResponse {
 }
 
 const SESSION_ID = /^[A-Za-z0-9_-]{16,40}$/;
+/** Tool calls run per visitor message, whatever the model asks for. */
+const MAX_TOOLS_PER_MESSAGE = 12;
 const UNAVAILABLE = "Sorry, the chat is having trouble right now. Please try again in a minute, or try the voice demo on this page.";
 
 export class Chat {
@@ -391,6 +393,7 @@ export class Chat {
     let booked: unknown;
     // Set when a booking or move was refused in this turn: the next one must wait for the visitor to choose.
     let refused = false;
+    let toolsRun = 0;
     try {
       for (let round = 0; round < this.maxRounds; round += 1) {
         if (!this.c.limits.canSpend(this.clock())) throw new Error("daily spend cap reached mid-conversation");
@@ -410,7 +413,9 @@ export class Chat {
           const fc = p.functionCall as NonNullable<Part["functionCall"]>;
           let out: ToolOutput;
           const changes = fc.name === "book_appointment" || fc.name === "reschedule_appointment";
-          if (!isToolName(fc.name)) out = { ok: false, error: "unknown_tool", message: "That is not something I can do here." };
+          toolsRun += 1;
+          if (toolsRun > MAX_TOOLS_PER_MESSAGE) out = { ok: false, error: "too_many_tools", message: "That is too much for one message. Ask the visitor what they need first." };
+          else if (!isToolName(fc.name)) out = { ok: false, error: "unknown_tool", message: "That is not something I can do here." };
           else if (changes && refused) {
             out = { ok: false, error: "ask_visitor_first", message: "That time was not possible. Show the visitor the alternatives and ask which one they want; do not choose for them." };
           } else {
@@ -443,7 +448,7 @@ export class Chat {
 /** Spoken-style tool text made to read well in a chat ("K-7-Q-M" -> "K7QM"); strips markdown the model slips in. */
 export function chatText(s: string): string {
   return s
-    .replace(/\b([A-Z0-9])-([A-Z0-9])-([A-Z0-9])-([A-Z0-9])\b/g, "$1$2$3$4")
+    .replace(/\b[A-Z0-9](?:-[A-Z0-9]){3,5}\b/g, (m) => m.replaceAll("-", ""))
     .replace(/flagged the call/g, "flagged this chat")
     .replace(/\bhang up and call\b/gi, "call")
     .replace(/This is a demonstration line/g, "This is a demonstration")
@@ -453,11 +458,23 @@ export function chatText(s: string): string {
     .trim();
 }
 
+/** One home connection usually holds a whole IPv6 /64, so limits count the /64 and not the single address. */
+function limitKey(ip: string): string {
+  if (!ip.includes(":")) return ip;
+  const v4 = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
+  if (v4) return v4[1] as string;
+  const [head = "", tail] = ip.split("::");
+  const h = head ? head.split(":") : [];
+  const t = tail ? tail.split(":") : [];
+  const groups = tail === undefined ? h : [...h, ...Array<string>(Math.max(0, 8 - h.length - t.length)).fill("0"), ...t];
+  return `${groups.slice(0, 4).map((g) => (Number.parseInt(g, 16) || 0).toString(16)).join(":")}::/64`;
+}
+
 /** The visitor's address as Cloudflare saw it (the server only listens on localhost behind the tunnel). */
 export function clientIp(headers: Record<string, string | string[] | undefined>): string {
   const one = (k: string): string | undefined => {
     const v = headers[k];
     return typeof v === "string" ? v : undefined;
   };
-  return (one("cf-connecting-ip") ?? one("x-forwarded-for")?.split(",")[0] ?? "local").trim().slice(0, 64);
+  return limitKey((one("cf-connecting-ip") ?? one("x-forwarded-for")?.split(",")[0] ?? "local").trim().slice(0, 64)) || "local";
 }

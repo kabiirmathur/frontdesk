@@ -96,13 +96,13 @@ export function readToolCalls(message: Record<string, unknown>): VapiToolCall[] 
   return out;
 }
 
-/** Caller id and call id from a Vapi call object. */
+/** Caller id and call id from a Vapi call object. A web call has no caller id: a number on it is only a claim. */
 export function vapiCallInfo(message: Record<string, unknown>): { callId?: string; fromNumber?: string; type?: string } {
   const call = isRecord(message["call"]) ? message["call"] : {};
   const customer = isRecord(call["customer"]) ? call["customer"] : isRecord(message["customer"]) ? message["customer"] : {};
   return {
     ...(typeof call["id"] === "string" ? { callId: call["id"] } : {}),
-    ...(typeof customer["number"] === "string" ? { fromNumber: customer["number"] } : {}),
+    ...(typeof customer["number"] === "string" && call["type"] !== "webCall" ? { fromNumber: customer["number"] } : {}),
     ...(typeof call["type"] === "string" ? { type: call["type"] } : {}),
   };
 }
