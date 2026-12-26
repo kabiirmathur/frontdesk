@@ -1,0 +1,65 @@
+✔ 1a chat: one message cannot try more than 5 wrong codes, or reach a booking by guessing (29.698667ms)
+✔ 1b phone: one call cannot try more than 5 wrong codes (4.904042ms)
+✔ 1c codes do not come from Math.random (0.626292ms)
+✔ 1d a code has at least 100 million possibilities (0.436542ms)
+✔ 1e phone: a faked caller ID alone cannot cancel a booking (CALLER_ID_LOOKUP=false) (2.133917ms)
+✔ 1f browser call: a number supplied with a web call is not treated as caller ID (1.951042ms)
+✔ 1g saying someone else's phone number finds nothing (2.344416ms)
+✔ 1h app API: the code alone, or the email alone, does nothing (2.559458ms)
+✔ 1i app API: changing IPv6 address inside one /64 does not reset the failed-code limit (2.970791ms)
+✔ 2a no web or tool response names another customer (10.665291ms)
+✔ 2b phone: a faked caller ID alone does not read out bookings (CALLER_ID_LOOKUP=false) (2.785084ms)
+✔ 2c a pay link from one desk does not open a booking on another desk on the same server (2.863166ms)
+✔ 3a no tool argument or page view changes a deposit (4.641458ms)
+✔ 3b a refund cannot be triggered: cancelling a paid booking calls nothing at Stripe (2.941541ms)
+⚠ 3c OPEN: a slot booked without paying its deposit is released after 48 hours (5.389958ms) # business decision: how long to hold an unpaid slot
+✔ 4a Stripe: unsigned, wrong key, stale, altered and live-mode events do nothing (3.450083ms)
+✔ 4b Stripe: a replayed event changes nothing (2.139ms)
+✔ 4c Stripe: a $1 payment does not count as a $50 deposit (1.6975ms)
+✔ 4d Retell: unsigned, wrong key, stale and altered requests run no tool; a replay runs once (1.929542ms)
+✔ 5a /vapi and /tools run nothing without the right secret (1.009375ms)
+✔ 5b unknown tools and prototype names are refused (1.033042ms)
+✔ 6a a web address in the customer name does not reach an email as a link (1.776291ms)
+✔ 6b an address field cannot put a link in the email, or replace the clinic's address (1.00475ms)
+✔ 6c a business that collects addresses refuses a link as the address (1.7285ms)
+✔ 6d no HTML from a caller reaches the staff calendar (1.287875ms)
+✔ 6e line breaks in a name or note cannot forge a line for staff (1.268917ms)
+✔ 6f a call summary cannot forge a PROBLEMS block in the staff email (0.604042ms)
+✔ 6g emails and pages escape HTML (1.575208ms)
+✔ 7a chat: one message cannot book more than 4 slots (5.6325ms)
+✔ 7b phone: one call cannot book more than 4 slots (6.520875ms)
+✔ 7c chat: a day of chats cannot book more than 40 slots (54.174959ms)
+✔ 7d one call cannot send confirmations to more than 3 addresses (5.6825ms)
+✔ 7e one address cannot be sent more than 6 emails a day (11.733334ms)
+✔ 7f chat: changing IPv6 address inside one /64 does not reset the message limit (7.18075ms)
+✔ 7g chat: one message runs at most 12 tools (35.360333ms)
+✔ 7h app API: 10 changes an hour per address, 40 bookings a day in all (38.657916ms)
+✔ 8a no secret in any response, error or model input (3.263959ms)
+✔ 9a oversized, cut-off and malformed requests do not stop the server (944.554ms)
+ℹ tests 38
+ℹ suites 0
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 1
+ℹ duration_ms 1626.020833
+
+✖ failing tests:
+
+test at redteam/attacks.test.ts:137:1
+⚠ 3c OPEN: a slot booked without paying its deposit is released after 48 hours (5.389958ms) # business decision: how long to hold an unpaid slot
+  AssertionError [ERR_ASSERTION]: slot_taken
+  
+  false !== true
+  
+      at TestContext.<anonymous> (redteam/attacks.test.ts:141:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

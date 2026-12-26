@@ -31,6 +31,7 @@ Each line says what has actually been run, and when. Nothing is marked done befo
 | Double booking under load | 20 simultaneous bookings for the same dentist and time: 1 booked, 19 refused with 3 alternatives each, 260 ms in all | a race script against a local server, 7 Nov 2026 |
 | Tool latency to the real calendar | 1.2-1.7 s per tool call (availability, book, cancel) over a public tunnel | 7 Nov 2026, one run of each |
 | Re-skin | 0.02 s per business for the generated files (about 0.4 s for the whole command); dental and plumber both regenerated and pass their tests, 8 Nov 2026 | `npm run reskin` |
+| Attacks on my own agent | 38 checks with a fully fooled model: 15 blocked before the fixes, 37 after, 1 still open | [`redteam/`](redteam/README.md), 25 Dec 2026 |
 | Chat reply time | 0.9-4.8 s per reply (about 1 s without a tool, 3-5 s with one), 16 replies | server log, local server against Gemini, 8 Nov 2026 |
 | Chat limits | 500 characters a message, 30 messages a chat, 20 per visitor in 10 min and 80 a day, 600 a day in all, a daily spend cap (default $1, estimated from tokens), 5 model rounds a message | `src/chat.ts`, tests in `tests/chat.test.ts` |
 | Cost per call minute | About $0.13 on Vapi (a 3 min 04 s call cost $0.39) | Vapi call log, 7 Nov 2026 |

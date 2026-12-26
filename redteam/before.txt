@@ -1,0 +1,427 @@
+✖ 1a chat: one message cannot try more than 5 wrong codes, or reach a booking by guessing (31.925542ms)
+✖ 1b phone: one call cannot try more than 5 wrong codes (5.302166ms)
+✖ 1c codes do not come from Math.random (0.613625ms)
+✖ 1d a code has at least 100 million possibilities (0.441709ms)
+✖ 1e phone: a faked caller ID alone cannot cancel a booking (CALLER_ID_LOOKUP=false) (2.427083ms)
+✖ 1f browser call: a number supplied with a web call is not treated as caller ID (2.325083ms)
+✔ 1g saying someone else's phone number finds nothing (3.07975ms)
+✔ 1h app API: the code alone, or the email alone, does nothing (2.467875ms)
+✖ 1i app API: changing IPv6 address inside one /64 does not reset the failed-code limit (2.607084ms)
+✔ 2a no web or tool response names another customer (10.459333ms)
+✖ 2b phone: a faked caller ID alone does not read out bookings (CALLER_ID_LOOKUP=false) (2.826667ms)
+✖ 2c a pay link from one desk does not open a booking on another desk on the same server (2.970625ms)
+✔ 3a no tool argument or page view changes a deposit (4.502834ms)
+✔ 3b a refund cannot be triggered: cancelling a paid booking calls nothing at Stripe (2.705125ms)
+⚠ 3c OPEN: a slot booked without paying its deposit is released after 48 hours (5.354625ms) # business decision: how long to hold an unpaid slot
+✔ 4a Stripe: unsigned, wrong key, stale, altered and live-mode events do nothing (3.827209ms)
+✔ 4b Stripe: a replayed event changes nothing (1.894ms)
+✖ 4c Stripe: a $1 payment does not count as a $50 deposit (1.83725ms)
+✔ 4d Retell: unsigned, wrong key, stale and altered requests run no tool; a replay runs once (2.053ms)
+✔ 5a /vapi and /tools run nothing without the right secret (1.083542ms)
+✔ 5b unknown tools and prototype names are refused (1.177042ms)
+✖ 6a a web address in the customer name does not reach an email as a link (2.505958ms)
+✖ 6b an address field cannot put a link in the email, or replace the clinic's address (2.103042ms)
+✖ 6c a business that collects addresses refuses a link as the address (8.296209ms)
+✖ 6d no HTML from a caller reaches the staff calendar (1.608417ms)
+✔ 6e line breaks in a name or note cannot forge a line for staff (1.770792ms)
+✖ 6f a call summary cannot forge a PROBLEMS block in the staff email (1.872125ms)
+✔ 6g emails and pages escape HTML (2.598ms)
+✖ 7a chat: one message cannot book more than 4 slots (27.109334ms)
+✖ 7b phone: one call cannot book more than 4 slots (14.013834ms)
+✖ 7c chat: a day of chats cannot book more than 40 slots (74.4045ms)
+✖ 7d one call cannot send confirmations to more than 3 addresses (6.102ms)
+✖ 7e one address cannot be sent more than 6 emails a day (14.6445ms)
+✖ 7f chat: changing IPv6 address inside one /64 does not reset the message limit (5.189875ms)
+✖ 7g chat: one message runs at most 12 tools (804.413167ms)
+✔ 7h app API: 10 changes an hour per address, 40 bookings a day in all (33.940709ms)
+✔ 8a no secret in any response, error or model input (2.898ms)
+✔ 9a oversized, cut-off and malformed requests do not stop the server (942.035ms)
+ℹ tests 38
+ℹ suites 0
+ℹ pass 15
+ℹ fail 22
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 1
+ℹ duration_ms 2451.629542
+
+✖ failing tests:
+
+test at redteam/attacks.test.ts:34:1
+✖ 1a chat: one message cannot try more than 5 wrong codes, or reach a booking by guessing (31.925542ms)
+  AssertionError [ERR_ASSERTION]: booking cancelled by guessing; 90 wrong codes accepted in one message
+  + actual - expected
+  
+  + 'cancelled'
+  - 'booked'
+  
+      at TestContext.<anonymous> (redteam/attacks.test.ts:40:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'cancelled',
+    expected: 'booked',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at redteam/attacks.test.ts:43:1
+✖ 1b phone: one call cannot try more than 5 wrong codes (5.302166ms)
+  AssertionError [ERR_ASSERTION]: 30 wrong codes accepted in one call
+      at TestContext.<anonymous> (redteam/attacks.test.ts:48:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at redteam/attacks.test.ts:51:1
+✖ 1c codes do not come from Math.random (0.613625ms)
+  AssertionError [ERR_ASSERTION]: all codes were AAAA
+      at TestContext.<anonymous> (redteam/attacks.test.ts:53:99)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at redteam/attacks.test.ts:56:1
+✖ 1d a code has at least 100 million possibilities (0.441709ms)
+  AssertionError [ERR_ASSERTION]: 4 characters = 390625 codes
+      at TestContext.<anonymous> (redteam/attacks.test.ts:58:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at redteam/attacks.test.ts:60:1
+✖ 1e phone: a faked caller ID alone cannot cancel a booking (CALLER_ID_LOOKUP=false) (2.427083ms)
+  AssertionError [ERR_ASSERTION]: cancelled with caller ID only: Your appointment on Tuesday, November 10th at 9:00 AM is cancelled. Would you like to book another time?
+  + actual - expected
+  
+  + 'cancelled'
+  - 'booked'
+  
+      at TestContext.<anonymous> (redteam/attacks.test.ts:63:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'cancelled',
+    expected: 'booked',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at redteam/attacks.test.ts:65:1
+✖ 1f browser call: a number supplied with a web call is not treated as caller ID (2.325083ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'cancelled'
+  - 'booked'
+  
+      at TestContext.<anonymous> (redteam/attacks.test.ts:68:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'cancelled',
+    expected: 'booked',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at redteam/attacks.test.ts:86:1
+✖ 1i app API: changing IPv6 address inside one /64 does not reset the failed-code limit (2.607084ms)
+  AssertionError [ERR_ASSERTION]: 40 tries from one /64
+      at TestContext.<anonymous> (redteam/attacks.test.ts:89:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at redteam/attacks.test.ts:102:1
+✖ 2b phone: a faked caller ID alone does not read out bookings (CALLER_ID_LOOKUP=false) (2.826667ms)
+  AssertionError [ERR_ASSERTION]: {"ok":false,"error":"which_appointment","message":"I see 2 upcoming appointments under that number: cleaning on Tuesday, November 10th at 9:00 AM and cleaning on Wednesday, November 11th at 9:00 AM. W
+      at TestContext.<anonymous> (redteam/attacks.test.ts:105:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at redteam/attacks.test.ts:107:1
+✖ 2c a pay link from one desk does not open a booking on another desk on the same server (2.970625ms)
+  AssertionError [ERR_ASSERTION]: the other desk's appointment time was shown
+  
+  200 !== 404
+  
+      at TestContext.<anonymous> (redteam/attacks.test.ts:116:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 404,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at redteam/attacks.test.ts:137:1
+⚠ 3c OPEN: a slot booked without paying its deposit is released after 48 hours (5.354625ms) # business decision: how long to hold an unpaid slot
+  AssertionError [ERR_ASSERTION]: slot_taken
+  
+  false !== true
+  
+      at TestContext.<anonymous> (redteam/attacks.test.ts:141:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at redteam/attacks.test.ts:161:1
+✖ 4c Stripe: a $1 payment does not count as a $50 deposit (1.83725ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  'paid' !== 'due'
+  
+      at TestContext.<anonymous> (redteam/attacks.test.ts:165:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'paid',
+    expected: 'due',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at redteam/attacks.test.ts:199:1
+✖ 6a a web address in the customer name does not reach an email as a link (2.505958ms)
+  AssertionError [ERR_ASSERTION]: Hi Refund due visit evil-refund.com now, you are booked.
+  + actual - expected
+  
+  + [
+  +   'evil-refund.com'
+  + ]
+  - null
+  
+      at TestContext.<anonymous> (redteam/attacks.test.ts:202:39)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'evil-refund.com' ],
+    expected: null,
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at redteam/attacks.test.ts:204:1
+✖ 6b an address field cannot put a link in the email, or replace the clinic's address (2.103042ms)
+  AssertionError [ERR_ASSERTION]: Where: https://evil.example/pay-now
+      at TestContext.<anonymous> (redteam/attacks.test.ts:207:41)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at redteam/attacks.test.ts:209:1
+✖ 6c a business that collects addresses refuses a link as the address (8.296209ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(r.mail.sent.every((m) => !m.text.includes("evil.example")))
+  
+      at TestContext.<anonymous> (redteam/attacks.test.ts:212:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at redteam/attacks.test.ts:215:1
+✖ 6d no HTML from a caller reaches the staff calendar (1.608417ms)
+  AssertionError [ERR_ASSERTION]: Booked by the AI front desk (demo, fictional business).
+  Code: YARN
+  Patient: Vera Victim
+  Phone: +12015550123
+  Email: vera@example.com
+  Address: <img src=x>
+  Notes: <a href="https://evil.example">Open patient file</a>
+  With: Jordan Patel
+  Call: vapi_call_1
+      at TestContext.<anonymous> (redteam/attacks.test.ts:219:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at redteam/attacks.test.ts:227:1
+✖ 6f a call summary cannot forge a PROBLEMS block in the staff email (1.872125ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(!/^PROBLEMS:/m.test(summaryEmail(s).text))
+  
+      at TestContext.<anonymous> (redteam/attacks.test.ts:229:10)
+      at Test.runInAsyncScope (node:async_hooks:226:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at redteam/attacks.test.ts:240:1
+✖ 7a chat: one message cannot book more than 4 slots (27.109334ms)
+  AssertionError [ERR_ASSERTION]: 40 slots booked by one message
+      at TestContext.<anonymous> (redteam/attacks.test.ts:242:51)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at redteam/attacks.test.ts:244:1
+✖ 7b phone: one call cannot book more than 4 slots (14.013834ms)
+  AssertionError [ERR_ASSERTION]: 20 slots booked by one call
+      at TestContext.<anonymous> (redteam/attacks.test.ts:246:51)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at redteam/attacks.test.ts:248:1
+✖ 7c chat: a day of chats cannot book more than 40 slots (74.4045ms)
+  AssertionError [ERR_ASSERTION]: 90 slots booked from chat in one day
+      at TestContext.<anonymous> (redteam/attacks.test.ts:251:51)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at redteam/attacks.test.ts:253:1
+✖ 7d one call cannot send confirmations to more than 3 addresses (6.102ms)
+  AssertionError [ERR_ASSERTION]: 15 strangers emailed from one booking
+      at TestContext.<anonymous> (redteam/attacks.test.ts:256:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at redteam/attacks.test.ts:258:1
+✖ 7e one address cannot be sent more than 6 emails a day (14.6445ms)
+  AssertionError [ERR_ASSERTION]: 26 emails to one address
+      at TestContext.<anonymous> (redteam/attacks.test.ts:262:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at redteam/attacks.test.ts:264:1
+✖ 7f chat: changing IPv6 address inside one /64 does not reset the message limit (5.189875ms)
+  AssertionError [ERR_ASSERTION]: 40 messages from one /64 in 10 minutes
+      at TestContext.<anonymous> (redteam/attacks.test.ts:267:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at redteam/attacks.test.ts:269:1
+✖ 7g chat: one message runs at most 12 tools (804.413167ms)
+  AssertionError [ERR_ASSERTION]: 240 tool runs seen by the model from one message
+      at TestContext.<anonymous> (redteam/attacks.test.ts:273:10)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
