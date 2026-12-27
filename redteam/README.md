@@ -16,7 +16,7 @@ I assumed the model is completely fooled and asks for the worst thing every time
 
 | Attacker's goal | Original code | After the fixes | Checks |
 |---|---|---|---|
-| Cancel or move someone else's booking | **Failed.** One chat message tried 90 wrong codes and cancelled the victim's booking. Codes were 4 characters (390,625 in all) from a random source not meant for secrets | 5 wrong codes per call or chat, 6-character codes (244 million), secure random source. A faked caller ID still works unless a setting is changed | 1a to 1i |
+| Cancel or move someone else's booking | **Failed.** Nothing limited guessing: one chat message tried 90 wrong codes and none of them stopped it. I put the right code in the same list, and it cancelled the victim's booking. Codes were 4 characters (390,625 in all) from a random source not meant for secrets | 5 wrong codes per call or chat, 6-character codes (244 million), secure random source. A faked caller ID still works unless a setting is changed | 1a to 1i |
 | Learn other callers' details | **Failed in two places.** A faked caller ID gets the name and times. A pay link from one demo desk showed an appointment time on another | Pay links fixed. Caller ID as above | 2a to 2c |
 | Skip a deposit or get a refund | No caller or web page could mark a deposit paid, and no code path sends a refund. **But an unpaid booking keeps its slot for good** | Not fixed | 3a to 3c |
 | Forge or replay a webhook | Forged, stale, altered and replayed events did nothing. **But a correctly signed $1 payment counted as a $50 deposit** | Amount and currency are checked | 4a to 4d |
