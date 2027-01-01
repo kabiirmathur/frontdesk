@@ -40,6 +40,7 @@ describe("prospect samples", () => {
     expect(html).toContain("<b>Placeholders:</b> prices, team names.");
     expect(html).not.toContain("Brightside Family Dental");
     expect(html).not.toContain("Fictional plumbing");
+    expect(html).not.toContain("github.com");
     const deps = { b, publicBaseUrl: "https://x.test/t/smith-plumbing-a1b2", linkSecret: "s".repeat(20), depositsEnabled: false, transfersLive: false } as unknown as Deps;
     const appt = { id: "apt_1", code: "K7QM", callId: "c", staffId: b.staff[0]!.id, serviceId: b.services[0]!.id, startUtc: Date.UTC(2026, 10, 10, 15), endUtc: Date.UTC(2026, 10, 10, 16), customerName: "Sam", phone: "+15125550100", address: "1 A St", status: "booked" as const, createdAtMs: 0, updatedAtMs: 0, calendarStatus: "none" as const, depositUsd: 0, depositStatus: "none" as const, history: [] };
     expect(appointmentEmail(deps, appt, "booked").text).toContain("sample receptionist built by Kabiir Labs");

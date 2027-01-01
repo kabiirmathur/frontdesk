@@ -57,6 +57,7 @@ describe("re-skin", () => {
     expect(html).toContain("K7QM");
     expect(html).toContain("Brightside Family Dental");
     expect(html).not.toContain("example.invalid");
+    expect(html).toContain('href="https://github.com/kabiirmathur/frontdesk"');
     const shared = buildSite(b, { depositsOn: false, crmOn: false, pageUrl: "https://example.com/demos/x/", ogImage: "https://example.com/demos/x/og.png", builderUrl: "https://www.upwork.com/freelancers/someone", nowMs: Date.UTC(2026, 10, 8, 12) });
     expect(shared).toContain('<meta property="og:image" content="https://example.com/demos/x/og.png">');
     expect(shared).toContain('summary_large_image');

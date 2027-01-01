@@ -130,6 +130,9 @@ function shortTime(utcMs: number, tz: string): string {
   return spokenDateTime(utcMs, tz).replace(/^.*? at /, "");
 }
 
+/** The public code. Shown on the demo pages only, never on a job-post sample, where contact stays on the platform. */
+const SOURCE_URL = "https://github.com/kabiirmathur/frontdesk";
+
 export function buildSite(b: Business, o: SiteOptions): string {
   const nowMs = o.nowMs ?? Date.now();
   const color = /^#[0-9a-fA-F]{6}$/.test(b.brand.color) ? b.brand.color : "#0f766e";
@@ -465,7 +468,7 @@ ${pr ? `<li><b>Real:</b> the AI receptionist, the calendar it books into, and th
 </div>
 </section>
 
-<div class="wrap"><footer>${e(b.fictionNote)} &middot; Built by ${e(builder)}.</footer></div>
+<div class="wrap"><footer>${e(b.fictionNote)} &middot; Built by ${e(builder)}.${pr ? "" : ` <a href="${SOURCE_URL}" target="_blank" rel="noopener">Source code on GitHub</a>`}</footer></div>
 ${webScript}
 ${o.chat ? chatWidget(b, o.chat) : ""}
 ${o.webCall ? `<script type="module">const b2=document.getElementById("webcall2");if(b2)b2.addEventListener("click",()=>{document.getElementById("webcall").click();window.scrollTo({top:0,behavior:"smooth"});});</script>` : ""}
